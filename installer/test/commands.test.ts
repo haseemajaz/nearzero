@@ -60,10 +60,7 @@ describe("the nearzero command", () => {
   });
 
   test("version and --version print one line without Docker", async () => {
-    const source = (await readFile(PATHS.command, "utf8")).replace(
-      /\nnzc_main "\$@"\n/,
-      "\n",
-    );
+    const source = readFileSync(PATHS.command, "utf8").replace(/\nnzc_main "\$@"\n/, "\n");
     const stubs = [
       "id() { echo 0; }",
       "nzc_read_config() { :; }",
@@ -71,7 +68,9 @@ describe("the nearzero command", () => {
       "nzc_value() { [ \"$1\" = NEARZERO_VERSION ] && printf '%s' '1.4.12'; }",
     ].join("\n");
     for (const command of ["version", "--version"]) {
-      const result = await runBash(`${source}\n${stubs}\nnzc_main ${command}`);
+      const result = await runBash(`${source}\n${stubs}\nnzc_main ${command}`, {
+        env: { PATH: process.env.PATH ?? "/usr/bin:/bin" },
+      });
       expect(result.code).toBe(0);
       expect(result.stdout).toBe("Nearzero 1.4.12\n");
       expect(result.stderr).toBe("");
