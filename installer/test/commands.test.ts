@@ -48,6 +48,7 @@ describe("the nearzero command", () => {
       "runner-link rotate",
       "runner-link switch [--force]",
       "runner-link cancel",
+      "version",
       "help",
     ]) {
       expect(result.out).toContain(`  ${command}`);
@@ -56,6 +57,25 @@ describe("the nearzero command", () => {
     // The move from 0.1.x isn't offered (spec 32.8, 32.23b).
     expect(result.out).not.toMatch(/^ {2}(import|migrate|export)\b/m);
     expect(result.out).not.toMatch(/import|migrate|export|move from|moving/i);
+  });
+
+  test("version and --version print one line without Docker", async () => {
+    const source = (await readFile(PATHS.command, "utf8")).replace(
+      /\nnzc_main "\$@"\n/,
+      "\n",
+    );
+    const stubs = [
+      "id() { echo 0; }",
+      "nzc_read_config() { :; }",
+      "nzc_require_docker() { return 1; }",
+      "nzc_value() { [ \"$1\" = NEARZERO_VERSION ] && printf '%s' '1.4.12'; }",
+    ].join("\n");
+    for (const command of ["version", "--version"]) {
+      const result = await runBash(`${source}\n${stubs}\nnzc_main ${command}`);
+      expect(result.code).toBe(0);
+      expect(result.stdout).toBe("Nearzero 1.4.12\n");
+      expect(result.stderr).toBe("");
+    }
   });
 
   test("an unknown command prints usage and exits 1", async () => {

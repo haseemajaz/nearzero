@@ -3324,6 +3324,7 @@ Commands:
                          Use the new certificate and restart Nearzero. Refuses while a server
                          doesn't hold its fingerprint yet, unless --force
   runner-link cancel     Drop the new certificate without using it
+  version                Print the Nearzero version and exit (also --version)
   help                   Show this help
 EOF
 }
@@ -3472,8 +3473,12 @@ nzc_wait_healthy() {
 
 # --- Commands ----------------------------------------------------------------------------------
 
-nzc_status() {
+nzc_version() {
   printf 'Nearzero %s\n' "$(nzc_value NEARZERO_VERSION)"
+}
+
+nzc_status() {
+  nzc_version
   printf 'Console: %s\n\n' "$(nzc_console_address)"
   nzc_compose --profile '*' ps --all --format 'table {{.Service}}\t{{.State}}\t{{.Status}}' ||
     nzc_die "Couldn't read the state of Nearzero's services."
@@ -4413,7 +4418,7 @@ nzc_main() {
       # Spec 32.8: nothing is read or imported, and no service is placed anywhere.
       nzc_die "Moving from Nearzero 0.1.x isn't available, so nothing was imported."
       ;;
-    status | logs | audit | restart | update | create-owner | reset-password | set-email | reset-2fa | backup-db | restore-db | migrate | runner-link) ;;
+    status | logs | audit | restart | update | create-owner | reset-password | set-email | reset-2fa | backup-db | restore-db | migrate | runner-link | version | --version) ;;
     *)
       nzc_err "Unknown command: $command" ""
       nzc_usage >&2
@@ -4432,6 +4437,13 @@ nzc_main() {
     return $?
   fi
   nzc_read_config
+  # The version comes from the settings, so it works with Docker stopped.
+  case "$command" in
+    version | --version)
+      nzc_version
+      return 0
+      ;;
+  esac
   nzc_require_docker
   case "$command" in
     status) nzc_status ;;
